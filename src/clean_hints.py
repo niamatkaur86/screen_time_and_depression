@@ -1,12 +1,6 @@
 import pandas as pd
 import numpy as np
 
-# check answer labels against number codes
-labeled = pd.read_stata("data/raw/hints6_public.dta",
-                        columns=["SocMed_Visited", "Hopeless"])
-print(labeled["SocMed_Visited"].value_counts())
-print(labeled["Hopeless"].value_counts())
-
 # load raw dataset (got a string utf-8 decoding warning)
 df = pd.read_stata("data/raw/hints6_public.dta", convert_categoricals=False)
 
@@ -21,8 +15,8 @@ df = df.drop_duplicates()
 df = df.replace(r"^\s*$", pd.NA, regex=True)
 
 # keep only needed columns
-cols = ["socmed_visited", "littleinterest", "hopeless",
-        "averagesleepnight", "timesmoderateexercise", "age", "person_finwt0"]
+cols = ["socmed_visited", "littleinterest", "hopeless", "averagesleepnight",
+        "timesmoderateexercise", "age", "birthgender", "person_finwt0"]
 df = df[cols]
 
 # missing value codes from codebook (changing them to NaN)
@@ -47,7 +41,9 @@ print("rows after:", len(df))
 df["frequent_social"] = 0
 df.loc[df["socmed_visited"] == 1, "frequent_social"] = 1
 
-# score depression screener (flip codes so 0 = not at all, 3 = nearly every day)
+# score depression screener
+# codes are 1 = nearly every day to 4 = not at all,
+# flipped so 0 = not at all and 3 = nearly every day
 df["interest_score"] = 4 - df["littleinterest"]
 df["hopeless_score"] = 4 - df["hopeless"]
 df["phq2"] = df["interest_score"] + df["hopeless_score"]
@@ -66,12 +62,17 @@ df["active"] = None
 df.loc[df["timesmoderateexercise"] >= 5, "active"] = 1
 df.loc[df["timesmoderateexercise"] < 5, "active"] = 0
 
+# recode sex (1 = male, 2 = female)
+df["sex"] = None
+df.loc[df["birthgender"] == 1, "sex"] = "male"
+df.loc[df["birthgender"] == 2, "sex"] = "female"
+
 # add age group and rename weight
 df["age_group"] = "adult"
 df["weight"] = df["person_finwt0"]
 
 # keep only cleaned columns
-df = df[["age_group", "age", "frequent_social", "depressed",
+df = df[["age_group", "age", "sex", "frequent_social", "depressed",
          "enough_sleep", "active", "weight"]]
 
 # display dataset information
